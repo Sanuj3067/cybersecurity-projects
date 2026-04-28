@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StegoCrypt — Hidden Message Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<div class="noise"></div>
+<div class="grid-bg"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">StegoCrypt</div>
+      <div class="brand-sub">Hidden Message Studio</div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-label">Algorithms</div>
+    <button class="nav-item active" onclick="switchTab('image')" data-tab="image">
+      <span class="nav-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+          <path d="M21 15l-5-5L5 21"/>
+        </svg>
+      </span>
+      <span>Image LSB</span>
+      <span class="nav-badge">PNG/JPG</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('audio')" data-tab="audio">
+      <span class="nav-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+        </svg>
+      </span>
+      <span>Audio LSB</span>
+      <span class="nav-badge">WAV</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('video')" data-tab="video">
+      <span class="nav-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>
+        </svg>
+      </span>
+      <span>Video Frame</span>
+      <span class="nav-badge">MP4</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('text')" data-tab="text">
+      <span class="nav-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+      </span>
+      <span>Text ZWC</span>
+      <span class="nav-badge">TXT</span>
+    </button>
+  </nav>
+
+  <div class="sidebar-info">
+    <div class="algo-chip">LSB · XOR · ZWC</div>
+    <div class="version">v2.0 Python Engine</div>
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="content">
+
+  <!-- ═══════════════ IMAGE TAB ═══════════════ -->
+  <div id="tab-image" class="tab-panel active">
+    <div class="panel-header">
+      <div class="panel-title">
+        <h1>Image Steganography</h1>
+        <p>Hide messages in pixel data using Least Significant Bit encoding. Changes 1/256 of brightness — invisible to human eye.</p>
+      </div>
+      <div class="mode-switch">
+        <button class="mode-btn active" id="img-enc-btn" onclick="setImgMode('encode')">🔒 Encode</button>
+        <button class="mode-btn" id="img-dec-btn" onclick="setImgMode('decode')">🔓 Decode</button>
+      </div>
+    </div>
+
+    <!-- ENCODE -->
+    <div id="img-encode" class="form-body">
+      <div class="two-col">
+        <div class="col">
+          <label class="field-label">Cover Image</label>
+          <div class="drop-zone" id="img-drop" onclick="document.getElementById('img-file').click()">
+            <input type="file" id="img-file" accept="image/*" style="display:none" onchange="handleImageFile(this)">
+            <div class="drop-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+                <path d="M21 15l-5-5L5 21"/>
+              </svg>
+            </div>
+            <div class="drop-text">Drop image or click to browse</div>
+            <div class="drop-sub">PNG, JPG, BMP, WEBP</div>
+          </div>
+          <div class="file-info" id="img-file-info" style="display:none"></div>
+        </div>
+        <div class="col">
+          <label class="field-label">Secret Message</label>
+          <textarea class="field-textarea" id="img-msg" placeholder="Type your secret message here..." oninput="updateImgStats()"></textarea>
+          <div class="capacity-row">
+            <div class="capacity-bar"><div class="capacity-fill" id="img-cap-fill"></div></div>
+            <span class="capacity-text" id="img-cap-text">Upload an image to see capacity</span>
+          </div>
+
+          <label class="field-label" style="margin-top:16px">Password <span class="optional">optional XOR encryption</span></label>
+          <div class="pass-wrap">
+            <input type="password" class="field-input" id="img-pass" placeholder="Leave blank for no encryption">
+            <button class="pass-toggle" onclick="togglePass('img-pass', this)">👁</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-row" id="img-stats" style="display:none">
+        <div class="stat"><div class="stat-label">Dimensions</div><div class="stat-val" id="img-stat-dim">—</div></div>
+        <div class="stat"><div class="stat-label">Max Capacity</div><div class="stat-val" id="img-stat-cap">—</div></div>
+        <div class="stat"><div class="stat-label">Message Length</div><div class="stat-val" id="img-stat-len">—</div></div>
+        <div class="stat"><div class="stat-label">Algorithm</div><div class="stat-val">RGB LSB</div></div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-primary" id="img-encode-btn" onclick="encodeImage()" disabled>
+          <span>🔒 Encode & Download</span>
+          <div class="btn-loader" style="display:none"></div>
+        </button>
+      </div>
+      <div class="alert" id="img-enc-alert"></div>
+    </div>
+
+    <!-- DECODE -->
+    <div id="img-decode" class="form-body" style="display:none">
+      <div class="drop-zone" id="img-dec-drop" onclick="document.getElementById('img-dec-file').click()">
+        <input type="file" id="img-dec-file" accept="image/*" style="display:none" onchange="handleImgDecFile(this)">
+        <div class="drop-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+        </div>
+        <div class="drop-text">Drop stego image to decode</div>
+        <div class="drop-sub">Must be PNG (lossless) for accurate extraction</div>
+      </div>
+      <div class="file-info" id="img-dec-file-info" style="display:none"></div>
+
+      <label class="field-label" style="margin-top:20px">Password <span class="optional">if used during encoding</span></label>
+      <div class="pass-wrap" style="max-width:400px">
+        <input type="password" class="field-input" id="img-dec-pass" placeholder="Leave blank if none">
+        <button class="pass-toggle" onclick="togglePass('img-dec-pass', this)">👁</button>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-primary" id="img-decode-btn" onclick="decodeImage()" disabled>
+          <span>🔓 Extract Message</span>
+          <div class="btn-loader" style="display:none"></div>
+        </button>
+      </div>
+      <div class="alert" id="img-dec-alert"></div>
+      <div class="output-box" id="img-output" style="display:none">
+        <div class="output-header">
+          <span class="output-dot"></span>Extracted Hidden Message
+          <button class="copy-btn" onclick="copyText('img-output-text')">Copy</button>
+        </div>
+        <div class="output-text" id="img-output-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ AUDIO TAB ═══════════════ -->
+  <div id="tab-audio" class="tab-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <h1>Audio Steganography</h1>
+        <p>Embed secret bits into PCM WAV samples. Changes each sample by ±1 amplitude — completely inaudible.</p>
+      </div>
+      <div class="mode-switch">
+        <button class="mode-btn active" id="aud-enc-btn" onclick="setAudMode('encode')">🔒 Encode</button>
+        <button class="mode-btn" id="aud-dec-btn" onclick="setAudMode('decode')">🔓 Decode</button>
+      </div>
+    </div>
+
+    <div id="aud-encode" class="form-body">
+      <div class="two-col">
+        <div class="col">
+          <label class="field-label">Cover Audio (WAV)</label>
+          <div class="drop-zone" onclick="document.getElementById('aud-file').click()">
+            <input type="file" id="aud-file" accept=".wav,audio/wav" style="display:none" onchange="handleAudFile(this)">
+            <div class="drop-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+              </svg>
+            </div>
+            <div class="drop-text">Drop WAV file or click to browse</div>
+            <div class="drop-sub">16-bit PCM WAV required</div>
+          </div>
+          <div class="file-info" id="aud-file-info" style="display:none"></div>
+        </div>
+        <div class="col">
+          <label class="field-label">Secret Message</label>
+          <textarea class="field-textarea" id="aud-msg" placeholder="Type your secret message..."></textarea>
+          <label class="field-label" style="margin-top:16px">Password <span class="optional">optional</span></label>
+          <div class="pass-wrap">
+            <input type="password" class="field-input" id="aud-pass" placeholder="Leave blank for no encryption">
+            <button class="pass-toggle" onclick="togglePass('aud-pass', this)">👁</button>
+          </div>
+        </div>
+      </div>
+      <div class="stats-row" id="aud-stats" style="display:none">
+        <div class="stat"><div class="stat-label">Duration</div><div class="stat-val" id="aud-stat-dur">—</div></div>
+        <div class="stat"><div class="stat-label">Sample Rate</div><div class="stat-val" id="aud-stat-sr">—</div></div>
+        <div class="stat"><div class="stat-label">Max Capacity</div><div class="stat-val" id="aud-stat-cap">—</div></div>
+        <div class="stat"><div class="stat-label">Algorithm</div><div class="stat-val">PCM LSB</div></div>
+      </div>
+      <div class="action-row">
+        <button class="btn-primary" id="aud-encode-btn" onclick="encodeAudio()" disabled>
+          <span>🔒 Encode & Download</span>
+          <div class="btn-loader" style="display:none"></div>
+        </button>
+      </div>
+      <div class="alert" id="aud-enc-alert"></div>
+    </div>
+
+    <div id="aud-decode" class="form-body" style="display:none">
+      <div class="drop-zone" onclick="document.getElementById('aud-dec-file').click()">
+        <input type="file" id="aud-dec-file" accept=".wav,audio/wav" style="display:none" onchange="handleAudDecFile(this)">
+        <div class="drop-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+        </div>
+        <div class="drop-text">Drop stego WAV to decode</div>
+        <div class="drop-sub">WAV files only</div>
+      </div>
+      <div class="file-info" id="aud-dec-file-info" style="display:none"></div>
+      <label class="field-label" style="margin-top:20px">Password <span class="optional">if used during encoding</span></label>
+      <div class="pass-wrap" style="max-width:400px">
+        <input type="password" class="field-input" id="aud-dec-pass" placeholder="Leave blank if none">
+        <button class="pass-toggle" onclick="togglePass('aud-dec-pass', this)">👁</button>
+      </div>
+      <div class="action-row">
+        <button class="btn-primary" id="aud-decode-btn" onclick="decodeAudio()" disabled>
+          <span>🔓 Extract Message</span>
+          <div class="btn-loader" style="display:none"></div>
+        </button>
+      </div>
+      <div class="alert" id="aud-dec-alert"></div>
+      <div class="output-box" id="aud-output" style="display:none">
+        <div class="output-header">
+          <span class="output-dot"></span>Extracted Hidden Message
+          <button class="copy-btn" onclick="copyText('aud-output-text')">Copy</button>
+        </div>
+        <div class="output-text" id="aud-output-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ VIDEO TAB ═══════════════ -->
+  <div id="tab-video" class="tab-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <h1>Video Frame Steganography</h1>
+        <p>Extract the first video frame and hide your message using LSB pixel encoding. Output is a stego PNG frame.</p>
+      </div>
+      <div class="mode-switch">
+        <button class="mode-btn active" id="vid-enc-btn" onclick="setVidMode('encode')">🔒 Encode</button>
+        <button class="mode-btn" id="vid-dec-btn" onclick="setVidMode('decode')">🔓 Decode</button>
+      </div>
+    </div>
+
+    <div id="vid-encode" class="form-body">
+      <div class="two-col">
+        <div class="col">
+          <label class="field-label">Cover Video</label>
+          <div class="drop-zone" onclick="document.getElementById('vid-file').click()">
+            <input type="file" id="vid-file" accept="video/*" style="display:none" onchange="handleVidFile(this)">
+            <div class="drop-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>
+              </svg>
+            </div>
+            <div class="drop-text">Drop video or click to browse</div>
+            <div class="drop-sub">MP4, AVI, MOV supported</div>
+          </div>
+          <div class="file-info" id="vid-file-info" style="display:none"></div>
+        </div>
+        <div class="col">
+          <label class="field-label">Secret Message</label>
+          <textarea class="field-textarea" id="vid-msg" placeholder="Type your secret message..."></textarea>
+          <label class="field-label" style="margin-top:16px">Password <span class="optional">optional</span></label>
+          <div class="pass-wrap">
+            <input type="password" class="field-input" id="vid-pass" placeholder="Leave blank for no encryption">
+            <button class="pass-toggle" onclick="togglePass('vid-pass', this)">👁</button>
+          </div>
+        </div>
+      </div>
+      <div class="info-note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Message is embedded in the <strong>first frame</strong> and saved as a lossless PNG. Share the PNG to share the hidden message.
+      </div>
+      <div class="action-row">
+        <button class="btn-primary" id="vid-encode-btn" onclick="encodeVideo()" disabled>
+          <span>🔒 Encode & Download Frame</span>
+          <div class="btn-loader" style="display:none"></div>
+        </button>
+      </div>
+      <div class="alert" id="vid-enc-alert"></div>
+    </div>
+
+    <div id="vid-decode" class="form-body" style="display:none">
+      <div class="drop-zone" onclick="document.getElementById('vid-dec-file').click()">
+        <input type="file" id="vid-dec-file" accept="image/png" style="display:none" onchange="handleVidDecFile(this)">
+        <div class="drop-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+        </div>
+        <div class="drop-text">Drop stego PNG frame to decode</div>
+        <div class="drop-sub">PNG frames only</div>
+      </div>
+      <div class="file-info" id="vid-dec-file-info" style="display:none"></div>
+      <label class="field-label" style="margin-top:20px">Password <span class="optional">if used during encoding</span></label>
+      <div class="pass-wrap" style="max-width:400px">
+        <input type="password" class="field-input" id="vid-dec-pass" placeholder="Leave blank if none">
+        <button class="pass-toggle" onclick="togglePass('vid-dec-pass', this)">👁</button>
+      </div>
+      <div class="action-row">
+        <button class="btn-primary" id="vid-decode-btn" onclick="decodeVideo()" disabled>
+          <span>🔓 Extract Message</span>
+          <div class="btn-loader" style="display:none"></div>
+        </button>
+      </div>
+      <div class="alert" id="vid-dec-alert"></div>
+      <div class="output-box" id="vid-output" style="display:none">
+        <div class="output-header">
+          <span class="output-dot"></span>Extracted Hidden Message
+          <button class="copy-btn" onclick="copyText('vid-output-text')">Copy</button>
+        </div>
+        <div class="output-text" id="vid-output-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ TEXT TAB ═══════════════ -->
+  <div id="tab-text" class="tab-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <h1>Text Steganography</h1>
+        <p>Hide messages using invisible Zero-Width Characters inserted between words. Undetectable to readers — looks like normal text.</p>
+      </div>
+      <div class="mode-switch">
+        <button class="mode-btn active" id="txt-enc-btn" onclick="setTxtMode('encode')">🔒 Encode</button>
+        <button class="mode-btn" id="txt-dec-btn" onclick="setTxtMode('decode')">🔓 Decode</button>
+      </div>
+    </div>
+
+    <div id="txt-encode" class="form-body">
+      <div class="two-col">
+        <div class="col">
+          <label class="field-label">Cover Text <span class="optional">visible carrier text</span></label>
+          <textarea class="field-textarea tall" id="txt-cover" placeholder="Paste a paragraph of normal text here. The more words, the longer the secret message can be. Each word gap hides 2 bits." oninput="updateTxtStats()"></textarea>
+          <div class="capacity-row">
+            <div class="capacity-bar"><div class="capacity-fill" id="txt-cap-fill"></div></div>
+            <span class="capacity-text" id="txt-cap-text">0 words — capacity: 0 chars</span>
+          </div>
+        </div>
+        <div class="col">
+          <label class="field-label">Secret Message</label>
+          <textarea class="field-textarea" id="txt-msg" placeholder="Your secret message..." oninput="updateTxtStats()"></textarea>
+          <label class="field-label" style="margin-top:16px">Password <span class="optional">optional</span></label>
+          <div class="pass-wrap">
+            <input type="password" class="field-input" id="txt-pass" placeholder="Leave blank for no encryption">
+            <button class="pass-toggle" onclick="togglePass('txt-pass', this)">👁</button>
+          </div>
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="btn-primary" id="txt-encode-btn" onclick="encodeText()">
+          <span>🔒 Encode Message</span>
+          <div class="btn-loader" style="display:none"></div>
+        </button>
+      </div>
+      <div class="alert" id="txt-enc-alert"></div>
+      <div class="output-box" id="txt-enc-output" style="display:none">
+        <div class="output-header">
+          <span class="output-dot"></span>Stego Text — copy and share this
+          <button class="copy-btn" onclick="copyText('txt-enc-output-text')">Copy</button>
+        </div>
+        <div class="output-text" id="txt-enc-output-text"></div>
+        <div class="output-note">⚠ Invisible characters are embedded — copy the full text block above to preserve them.</div>
+      </div>
+    </div>
+
+    <div id="txt-decode" class="form-body" style="display:none">
+      <label class="field-label">Stego Text <span class="optional">paste here — invisible characters must be preserved</span></label>
+      <textarea class="field-textarea tall" id="txt-stego" placeholder="Paste the stego text here. Do not re-type it — the invisible zero-width characters will be lost. Always paste directly."></textarea>
+      <label class="field-label" style="margin-top:16px">Password <span class="optional">if used during encoding</span></label>
+      <div class="pass-wrap" style="max-width:400px">
+        <input type="password" class="field-input" id="txt-dec-pass" placeholder="Leave blank if none">
+        <button class="pass-toggle" onclick="togglePass('txt-dec-pass', this)">👁</button>
+      </div>
+      <div class="action-row">
+        <button class="btn-primary" onclick="decodeText()">
+          <span>🔓 Extract Message</span>
+          <div class="btn-loader" style="display:none"></div>
+        </button>
+      </div>
+      <div class="alert" id="txt-dec-alert"></div>
+      <div class="output-box" id="txt-dec-output" style="display:none">
+        <div class="output-header">
+          <span class="output-dot"></span>Extracted Hidden Message
+          <button class="copy-btn" onclick="copyText('txt-dec-output-text')">Copy</button>
+        </div>
+        <div class="output-text" id="txt-dec-output-text"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
